@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MindBloom | Unified Clinical Intelligence</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-master: #fdfdff;
+            --sky-clinical: #0ea5e9;
+            --purple-bloom: #8b5cf6;
+            --slate-deep: #020617; 
+            --glass-base: rgba(255, 255, 255, 0.1); 
+            --glass-card: rgba(255, 255, 255, 0.9);
+            --border-soft: rgba(139, 92, 246, 0.15);
+            --iridescent-gradient: linear-gradient(135deg, #8b5cf6 0%, #0ea5e9 100%);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-master);
+            color: var(--slate-deep);
+            overflow-x: hidden;
+            font-weight: 500;
+        }
+
+        h1, h2, h3, h4, .serif { font-family: 'Playfair Display', serif; letter-spacing: -0.01em; }
+        .label-bold { font-weight: 800; text-transform: uppercase; letter-spacing: 0.35em; font-size: 0.65rem; color: var(--slate-deep); }
+
+        .bento-container {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            grid-auto-rows: minmax(100px, auto);
+            gap: 1.5rem;
+        }
+
+        .bento-item {
+            background: white;
+            border: 1px solid var(--border-soft);
+            border-radius: 2.5rem;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        @media (min-width: 1024px) {
+            .bento-item { border-radius: 4rem; }
+            .bento-container { gap: 2.5rem; }
+        }
+
+        .bento-item:hover {
+            box-shadow: 0 25px 50px -12px rgba(139, 92, 246, 0.1);
+            border-color: var(--purple-bloom);
+        }
+
+        .glass-nav {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(50px);
+            border-bottom: 1px solid #f1f1f1;
+            height: 80px;
+        }
+
+        #zen-canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            background: radial-gradient(circle at center, #f0f4ff 0%, #ffffff 100%);
+        }
+
+        .btn-bloom {
+            background: var(--slate-deep);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 9999px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            font-size: 0.65rem;
+            transition: all 0.3s;
+        }
+        
+        .btn-bloom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(0,0,0,0.3);
+        }
+
+        .discovery-chip {
+            padding: 0.5rem 1.2rem;
+            border-radius: 9999px;
+            font-size: 0.6rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            background: #f8fafc;
+            color: #64748b;
+            border: 1.5px solid #f1f5f9;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .discovery-chip.active {
+            background: var(--slate-deep);
+            color: white;
+            border-color: var(--slate-deep);
+        }
+
+        .mood-btn {
+            width: 45px; height: 45px;
+            border-radius: 1rem;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            background: #fdfdfd;
+            border: 2px solid #f1f5f9;
+            transition: 0.3s;
+        }
+        .mood-btn.active { border-color: var(--purple-bloom); background: #f5f3ff; transform: scale(1.1); }
+
+        .chat-bubble {
+            padding: 1rem;
+            border-radius: 1.5rem;
+            max-width: 85%;
+            font-size: 0.85rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+        .bubble-bot { background: #f1f5f9; border-left: 4px solid var(--purple-bloom); color: #1e293b; }
+        .bubble-user { background: var(--purple-bloom); color: white; margin-left: auto; border-bottom-right-radius: 0.25rem; }
+
+        .scroll-indicator { position: fixed; top: 0; left: 0; height: 4px; background: var(--iridescent-gradient); z-index: 5000; width: 0%; }
+        .stat-bar-fill { height: 100%; background: var(--iridescent-gradient); transition: 1s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: var(--purple-bloom); }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.4); backdrop-filter: blur(8px);
+            z-index: 6000; display: none; align-items: center; justify-content: center;
+        }
+        .modal-content {
+            background: white; width: 90%; max-width: 500px; padding: 3rem;
+            border-radius: 3rem; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+            transform: scale(0.9); transition: 0.3s;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-overlay.active .modal-content { transform: scale(1); }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="scroll-indicator" id="scrollBar"></div>
+
+    <div id="notification" class="fixed top-10 left-1/2 -translate-x-1/2 -translate-y-64 transition-all duration-700 bg-black text-white px-8 py-4 rounded-full z-[9999] shadow-2xl flex items-center gap-3">
+        <div id="notif-spinner" class="w-3 h-3 rounded-full bg-purple-500 animate-pulse"></div>
+        <span id="notif-message" class="text-xs font-bold uppercase tracking-widest">Notification</span>
+    </div>
+
+    <div id="syncModal" class="modal-overlay" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h2 class="text-4xl serif italic mb-4">Neural Sync Portal</h2>
+            <p class="text-sm text-slate-500 mb-8 font-bold">Access your clinical workspace and historical telemetry data.</p>
+            <div class="space-y-4">
+                <input id="userIdInput" type="text" placeholder="Neural ID (e.g. USER-402)" class="w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none font-bold">
+                <button onclick="saveSyncId()" class="w-full py-5 bg-black text-white rounded-2xl font-black uppercase text-xs tracking-widest">Authorize Access</button>
+            </div>
+            <button onclick="closeModal()" class="mt-6 text-xs font-bold text-slate-400 w-full text-center hover:text-black">Cancel Request</button>
+        </div>
+    </div>
+
+    <nav class="glass-nav sticky top-0 z-[3000] px-6 lg:px-12 flex items-center">
+        <div class="max-w-[1920px] w-full mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4 cursor-pointer" onclick="window.scrollTo({top:0, behavior:'smooth'})">
+                <div class="w-10 h-10 lg:w-12 lg:h-12 bg-black rounded-xl lg:rounded-2xl flex items-center justify-center text-white shadow-xl">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20"/></svg>
+                </div>
+                <div>
+                    <span class="text-2xl lg:text-3xl font-black tracking-tighter serif text-black leading-none">MindBloom</span>
+                </div>
+            </div>
+            
+            <div class="hidden lg:flex items-center gap-2">
+                <button onclick="scrollToId('home')" class="px-6 py-2 text-[10px] font-black uppercase text-slate-500 hover:text-black">Workspace</button>
+                <button onclick="scrollToId('discovery-hub')" class="px-6 py-2 text-[10px] font-black uppercase text-slate-500 hover:text-black">Specialists</button>
+                <button onclick="scrollToId('kinetic-tutor')" class="px-6 py-2 text-[10px] font-black uppercase text-slate-500 hover:text-black">Tutor</button>
+            </div>
+
+            <button onclick="openModal()" class="px-6 lg:px-8 py-2 lg:py-3 bg-white border-2 border-slate-100 rounded-full text-[10px] font-black uppercase text-black shadow-md hover:border-purple-400 transition-colors">
+                <span id="nav-sync-text">Sync ID</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="max-w-[1800px] mx-auto px-6 lg:px-10 py-8 lg:py-12">
+        <div class="bento-container">
+            <div id="home" class="bento-item col-span-12 lg:col-span-8 row-span-4 bg-white relative min-h-[500px] lg:min-h-[700px]">
+                <div id="zen-canvas-container"></div>
+                
+                <div class="absolute top-6 left-6 lg:top-10 lg:left-10 z-10 pointer-events-none w-[calc(100%-3rem)] lg:w-auto">
+                    <div class="bg-white/60 backdrop-blur-xl p-8 lg:p-10 rounded-[2.5rem] lg:rounded-[3.5rem] border border-white shadow-2xl max-w-[320px] pointer-events-auto">
+                        <div class="flex items-center gap-3 mb-4">
+                            <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                            <span class="label-bold">Sync Active</span>
+                        </div>
+                        <h1 class="text-3xl lg:text-4xl serif italic text-black mb-4">Bio-Sync</h1>
+                        <p class="text-[10px] lg:text-xs text-slate-700 font-bold leading-relaxed mb-6">Align your physiology with the Iridescent Biosphere to down-regulate cortisol levels.</p>
+                        
+                        <div class="space-y-2">
+                            <button onclick="switch3Mode('breathing')" id="btn-resonance" class="w-full py-3 bg-black text-white rounded-full text-[9px] font-black uppercase tracking-widest transition-all">Resonance Mode</button>
+                            <button onclick="switch3Mode('worry')" id="btn-somatic" class="w-full py-3 bg-white border border-slate-200 rounded-full text-[9px] font-black uppercase tracking-widest transition-all">Somatic Stones</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="absolute bottom-6 right-6 lg:bottom-10 lg:right-10 z-10">
+                    <div class="bg-white/90 backdrop-blur-md p-6 lg:p-8 rounded-[2rem] lg:rounded-[3rem] border border-slate-100 flex items-center gap-6 lg:gap-8 shadow-xl">
+                        <div class="text-3xl lg:text-5xl font-black text-purple-600 tracking-tighter w-32" id="breath-timer">...</div>
+                        <div class="w-12 h-12 lg:w-14 lg:h-14 rounded-full border-2 border-slate-100 flex items-center justify-center bg-white shadow-inner">
+                            <span id="cycle-count" class="text-base lg:text-xl font-black text-black">4s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="worry-hint" class="hidden absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-black/80 backdrop-blur-lg text-white px-8 py-4 rounded-full text-[10px] font-black uppercase tracking-widest animate-pulse z-20 pointer-events-none">Drag stone to discard worry</div>
+            </div>
+
+            <div id="bloom-ai" class="bento-item col-span-12 lg:col-span-4 row-span-2 p-8 lg:p-10 flex flex-col bg-white border-4 border-purple-50">
+                <div class="flex items-center gap-4 mb-6">
+                    <div class="w-12 h-12 bg-black rounded-xl flex items-center justify-center text-white shadow-xl">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <h2 class="text-2xl serif italic text-black">Bloom AI</h2>
+                </div>
+                <div id="chat-messages" class="flex-1 overflow-y-auto pr-2 custom-scrollbar flex flex-col mb-6 min-h-[180px]">
+                    <div class="chat-bubble bubble-bot">"Neural Link Established. How can I assist your cognitive journey today?"</div>
+                </div>
+                <div class="relative flex gap-2">
+                    <input id="chat-input" type="text" placeholder="State intent..." class="flex-1 p-4 bg-slate-50 border-2 border-slate-100 rounded-2xl outline-none text-xs font-bold focus:border-purple-300 transition-all" />
+                    <button onclick="handleChat()" class="w-12 h-12 bg-black text-white rounded-xl flex items-center justify-center hover:scale-105 transition-all">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bento-item col-span-12 lg:col-span-4 row-span-2 p-8 lg:p-10 bg-white border-4 border-slate-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="label-bold text-slate-400">Mood Delta</h3>
+                    <span id="streak-counter" class="bg-purple-50 text-purple-600 px-4 py-1 rounded-full text-[9px] font-black uppercase"> Streak: 0 Days</span>
+                </div>
+                
+                <div class="flex justify-between mb-8">
+                    <button onclick="logMood(1)" class="mood-btn" title="Distressed">😔</button>
+                    <button onclick="logMood(2)" class="mood-btn" title="Neutral">😐</button>
+                    <button onclick="logMood(3)" class="mood-btn" title="Calm">😌</button>
+                    <button onclick="logMood(4)" class="mood-btn" title="Happy">😊</button>
+                    <button onclick="logMood(5)" class="mood-btn" title="Inspired">🔥</button>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-[10px] font-black uppercase mb-3"><span>Clinical Progress</span><span id="progress-val" class="text-purple-600">0%</span></div>
+                    <div class="h-2 bg-slate-50 rounded-full overflow-hidden border border-slate-100">
+                        <div id="progress-fill" class="stat-bar-fill w-0"></div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 h-32 w-full"><canvas id="moodChart"></canvas></div>
+            </div>
+
+            <div id="discovery-hub" class="bento-item col-span-12 row-span-5 p-8 lg:p-16 bg-white border-4 border-slate-100">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 h-full">
+                    <div class="lg:col-span-4 space-y-10 lg:border-r border-slate-100 lg:pr-12">
+                        <h2 class="text-5xl lg:text-7xl serif italic text-black tracking-tighter leading-none">Discovery</h2>
+                        <div class="space-y-8">
+                            <div>
+                                <label class="label-bold text-slate-950 mb-4 block border-l-4 border-purple-500 pl-3">Designation</label>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="toggleFilter('type', 'Psychiatrist', this)" class="discovery-chip">Psychiatrist</button>
+                                    <button onclick="toggleFilter('type', 'Psychologist', this)" class="discovery-chip active">Psychologist</button>
+                                    <button onclick="toggleFilter('type', 'Coach', this)" class="discovery-chip">Coach</button>
+                                    <button onclick="toggleFilter('type', 'Neuroscientist', this)" class="discovery-chip">Neuro</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="label-bold text-slate-950 mb-4 block border-l-4 border-sky-500 pl-3">Symptom Focus</label>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="toggleFilter('symptom', 'Anxiety', this)" class="discovery-chip active">Anxiety</button>
+                                    <button onclick="toggleFilter('symptom', 'ADHD', this)" class="discovery-chip">ADHD</button>
+                                    <button onclick="toggleFilter('symptom', 'Burnout', this)" class="discovery-chip">Burnout</button>
+                                    <button onclick="toggleFilter('symptom', 'Trauma', this)" class="discovery-chip">Trauma</button>
+                                    <button onclick="toggleFilter('symptom', 'Relationship', this)" class="discovery-chip">Relation</button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="label-bold text-slate-950 mb-4 block border-l-4 border-green-500 pl-3">Price Range (฿ / Session)</label>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <button onclick="toggleFilter('price', '1,000฿ - 2,000฿', this)" class="discovery-chip">1k - 2k</button>
+                                    <button onclick="toggleFilter('price', '2,000฿ - 3,500฿', this)" class="discovery-chip active">2k - 3.5k</button>
+                                    <button onclick="toggleFilter('price', '3,500฿ - 5,000฿', this)" class="discovery-chip">3.5k - 5k</button>
+                                    <button onclick="toggleFilter('price', '5,000฿+', this)" class="discovery-chip">Premium</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="resetFilters()" class="text-[9px] font-black text-slate-400 hover:text-black transition-colors uppercase tracking-widest mt-4">Wipe Parameters</button>
+                    </div>
+                    <div class="lg:col-span-8 flex flex-col">
+                        <div class="flex justify-between items-end mb-8 lg:mb-12">
+                            <h3 id="specialist-count" class="text-3xl lg:text-4xl serif italic text-black">Matches (0)</h3>
+                        </div>
+                        <div id="specialist-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-10 overflow-y-auto max-h-[600px] lg:max-h-[800px] pr-4 custom-scrollbar pb-10"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="kinetic-tutor" class="bento-item col-span-12 row-span-4 p-8 lg:p-20 bg-white border-4 border-slate-50">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center h-full">
+                    <div>
+                        <h2 class="text-5xl lg:text-7xl serif italic text-black tracking-tighter mb-6 leading-none">Kinetic Tutor</h2>
+                        <p class="text-base lg:text-lg text-slate-600 font-bold mb-10 leading-relaxed">AI-Architected movement protocols for physiological recalibration and neuro-sync.</p>
+                        
+                        <div class="space-y-4">
+                            <button onclick="startProtocol('Cervical Reset')" class="w-full p-6 lg:p-8 bg-slate-50 rounded-[2rem] lg:rounded-[3rem] border-2 border-slate-100 flex justify-between items-center hover:border-sky-500 transition-all group">
+                                <div class="text-left"><h4 class="text-xl lg:text-2xl font-black mb-1 group-hover:text-sky-600 transition-colors">Cervical Reset</h4><p class="text-[10px] text-slate-400 font-black uppercase tracking-widest">5:00 Clinical Protocol</p></div>
+                                <div class="w-10 h-10 lg:w-12 lg:h-12 bg-white rounded-full flex items-center justify-center shadow-lg group-hover:bg-sky-500 group-hover:text-white transition-all"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M5 3l14 9-14 9V3z"/></svg></div>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-900 rounded-[3rem] lg:rounded-[5rem] min-h-[400px] lg:min-h-[500px] flex flex-col items-center justify-center p-8 lg:p-16 shadow-3xl relative text-center text-white">
+                        <div id="kinetic-loading" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-30 flex flex-center items-center justify-center rounded-[3rem] lg:rounded-[5rem]">
+                            <div class="w-10 h-10 border-4 border-sky-500 border-t-transparent rounded-full animate-spin"></div>
+                        </div>
+                        
+                        <div class="w-24 h-24 lg:w-32 lg:h-32 rounded-full border-4 border-white/5 flex items-center justify-center mb-8">
+                            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" class="animate-pulse"><path d="M12 2v20M2 12h20"/></svg>
+                        </div>
+                        <h3 class="text-2xl lg:text-3xl serif italic mb-4">Neural Architecture</h3>
+                        <p class="text-xs text-slate-400 mb-8 max-w-xs font-bold">Describe your somatic tension locus for a custom protocol.</p>
+                        <input id="kinetic-input" type="text" placeholder="e.g. Tight jaw and lower back" class="w-full max-w-sm p-4 lg:p-5 bg-white/10 border border-white/10 rounded-2xl text-center text-white text-sm font-bold mb-6 focus:bg-white/20 outline-none transition-all" />
+                        <button onclick="architectRoutine()" class="btn-bloom bg-sky-500 text-black border-none px-12">Architect Protocol</button>
+                        
+                        <div id="exercise-result" class="mt-8 text-xs text-sky-200 italic hidden max-w-sm border-t border-white/10 pt-6"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-20 py-12 px-10 border-t border-slate-100 flex flex-col lg:flex-row justify-between items-center gap-6">
+        <div class="serif italic text-2xl font-bold">MindBloom Clinical</div>
+        <div class="text-[10px] font-black uppercase tracking-[0.4em] text-slate-400">© 2024 Neural Systems Unified</div>
+        <div class="flex gap-6">
+            <span class="text-[10px] font-bold text-slate-500 cursor-pointer hover:text-black">Privacy Protocol</span>
+            <span class="text-[10px] font-bold text-slate-500 cursor-pointer hover:text-black">Compliance</span>
+        </div>
+    </footer>
+
+    <script>
+        const apiKey = ""; 
+        let bp = 0;
+        let btl = 4;
+        const ph = [
+            { t: "Inhale", d: 4, c: "#8b5cf6", targetScale: 1.3 }, 
+            { t: "Hold", d: 4, c: "#0ea5e9", targetScale: 1.3 }, 
+            { t: "Exhale", d: 4, c: "#0ea5e9", targetScale: 0.8 }, 
+            { t: "Hold", d: 4, c: "#64748b", targetScale: 0.8 }
+        ];
+
+        let state = {
+            mood: JSON.parse(localStorage.getItem('mb_mood')) || [2,3,3,4,3,4,2],
+            streak: parseInt(localStorage.getItem('mb_streak')) || 0,
+            lastLog: localStorage.getItem('mb_last_log') || null,
+            userId: localStorage.getItem('mb_user_id') || null,
+            activeFilters: { type: 'Psychologist', symptom: 'Anxiety', price: '2,000฿ - 3,500฿' }
+        };
+
+        const specialists = [
+            { id: 1, name: "Liam Henderson", type: "Psychologist", symptom: "Burnout", price: "1,000฿ - 2,000฿", rating: 4.8, bio: "Specialist in workplace boundaries and early-stage burnout recovery." },
+            { id: 2, name: "Dr. Arisara K.", type: "Psychiatrist", symptom: "Anxiety", price: "2,000฿ - 3,500฿", rating: 4.9, bio: "Mindfulness-based psychiatric interventions for clinical anxiety disorders." },
+            { id: 3, name: "Marcus Webb", type: "Neuroscientist", symptom: "Anxiety", price: "3,500฿ - 5,000฿", rating: 4.8, bio: "Pioneer of the Bio-Sync protocol for clinical-grade stress regulation." },
+            { id: 4, name: "Dr. Kenji Sato", type: "Neuroscientist", symptom: "ADHD", price: "5,000฿+", rating: 5.0, bio: "Pioneer in neuro-plasticity training and global executive cognitive architecture." }
+        ];
+
+        function notify(msg, isLoading = false) { 
+            const el = document.getElementById('notification'); 
+            const tx = document.getElementById('notif-message'); 
+            const spinner = document.getElementById('notif-spinner');
+            if (tx) tx.innerText = msg; 
+            if (spinner) spinner.style.display = isLoading ? 'block' : 'block';
+            el.classList.remove('-translate-y-64'); 
+            if(!isLoading) setTimeout(() => el.classList.add('-translate-y-64'), 4000); 
+        }
+        
+        function scrollToId(id) { 
+            const el = document.getElementById(id); 
+            if(el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); 
+        }
+
+        function openModal() { document.getElementById('syncModal').classList.add('active'); }
+        function closeModal(e) { 
+            if (e && e.target !== document.getElementById('syncModal')) return;
+            document.getElementById('syncModal').classList.remove('active'); 
+        }
+
+        function saveSyncId() {
+            const input = document.getElementById('userIdInput').value.trim();
+            if(input) {
+                state.userId = input;
+                localStorage.setItem('mb_user_id', input);
+                const syncText = document.getElementById('nav-sync-text');
+                if (syncText) syncText.innerText = input;
+                notify('Neural Link Established: ' + input);
+                closeModal();
+            }
+        }
+
+        function toggleFilter(key, val, el) {
+            state.activeFilters[key] = val;
+            el.parentElement.querySelectorAll('.discovery-chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            renderSpecialists();
+        }
+
+        function resetFilters() {
+            state.activeFilters = { type: 'Psychologist', symptom: 'Anxiety', price: '2,000฿ - 3,500฿' };
+            document.querySelectorAll('.discovery-chip').forEach(c => c.classList.remove('active'));
+            renderSpecialists();
+            notify('Discovery parameters cleared.');
+        }
+
+        function bookTherapist(name) {
+            notify(`Booking request sent to ${name}. Await clinical authorization.`);
+        }
+
+        function renderSpecialists() {
+            const grid = document.getElementById('specialist-grid');
+            if(!grid) return;
+            grid.innerHTML = '';
+            
+            const filtered = specialists.filter(s => 
+                s.type.includes(state.activeFilters.type) && 
+                s.symptom.includes(state.activeFilters.symptom) &&
+                s.price === state.activeFilters.price
+            );
+            const countEl = document.getElementById('specialist-count');
+            if (countEl) countEl.innerText = `Matches (${filtered.length})`;
+            
+            if(filtered.length === 0) {
+                grid.innerHTML = '<div class="col-span-1 md:col-span-2 text-center py-20 opacity-40 font-bold uppercase text-[10px] tracking-[0.5em]">No matches in this tier</div>';
+                return;
+            }
+
+            filtered.forEach(s => {
+                let initials = s.name.startsWith('Dr.') ? s.name.split(' ')[1].substring(0, 2) : s.name.substring(0, 2);
+                const card = document.createElement('div');
+                card.className = 'p-8 rounded-[3rem] bg-white border border-slate-100 flex flex-col gap-6 hover:border-purple-300 transition-all cursor-pointer group';
+                
+                const btnId = `book-btn-${s.id}`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div class="w-16 h-16 rounded-2xl bg-black text-white flex items-center justify-center font-black text-2xl group-hover:scale-110 transition-transform uppercase">${initials}</div>
+                        <div class="text-right text-xs font-black text-slate-400">฿${s.price.split('฿')[0]}</div>
+                    </div>
+                    <div>
+                        <h4 class="text-2xl font-black mb-2">${s.name}</h4>
+                        <p class="text-[10px] font-black text-purple-600 uppercase tracking-widest mb-6">${s.type} • ★ ${s.rating}</p>
+                        <p class="text-xs font-bold text-slate-500 leading-relaxed">${s.bio}</p>
+                    </div>
+                    <button id="${btnId}" class="w-full py-5 bg-slate-50 text-black border border-slate-100 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-black hover:text-white transition-all shadow-sm">Authorize Session</button>
+                `;
+                grid.appendChild(card);
+                const btn = document.getElementById(btnId);
+                if (btn) btn.onclick = (e) => { e.stopPropagation(); bookTherapist(s.name); };
+            });
+        }
+
+        async function callGemini() {
+            const simulatedResponses = [
+                'Grounding initiated. Breathe in for 4 seconds, hold, then release tension.',
+                'Cortisol spikes detected. I recommend a 2-minute Cervical Reset.',
+                'Neural patterns suggest high cognitive load. Focus on your breath.',
+                'System check complete. Maintaining present-moment awareness.',
+                'Somatic feedback acknowledged. Relax your shoulders.'
+            ];
+            return simulatedResponses[Math.floor(Math.random() * simulatedResponses.length)];
+        }
+
+        async function handleChat() {
+            const input = document.getElementById('chat-input');
+            const msg = input?.value.trim();
+            if(!msg) return;
+
+            const chat = document.getElementById('chat-messages');
+            if (!chat) return;
+
+            const userBox = document.createElement('div');
+            userBox.className = 'chat-bubble bubble-user';
+            userBox.innerText = msg;
+            chat.appendChild(userBox);
+            if (input) input.value = '';
+            chat.scrollTop = chat.scrollHeight;
+
+            const botBox = document.createElement('div');
+            botBox.className = 'chat-bubble bubble-bot';
+            botBox.innerText = 'Synchronizing...';
+            chat.appendChild(botBox);
+
+            const aiResponse = await callGemini();
+            botBox.innerText = aiResponse;
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function architectRoutine() {
+            const locus = document.getElementById('kinetic-input')?.value;
+            if(!locus) return notify('Please state tension locus.');
+            
+            const resultEl = document.getElementById('exercise-result');
+            const loader = document.getElementById('kinetic-loading');
+            
+            if (loader) loader.classList.remove('hidden');
+            if (resultEl) {
+                resultEl.classList.remove('hidden');
+                resultEl.innerText = 'Synthesizing movement data...';
+            }
+            
+            const protocol = await callGemini();
+            if (resultEl) resultEl.innerText = protocol;
+            if (loader) loader.classList.add('hidden');
+        }
+
+        let scene, camera, renderer, coreGroup, biosphereCore, auraShell;
+        let labMode = 'breathing', isDragging = false, mouse = new THREE.Vector2();
+        let currentScale = 1.0;
+
+        function init3D() {
+            const container = document.getElementById('zen-canvas-container');
+            if(!container || container.clientWidth === 0) {
+                const ro = new ResizeObserver(() => {
+                    if (container.clientWidth > 0) {
+                        init3D();
+                        ro.disconnect();
+                    }
+                });
+                ro.observe(container);
+                return;
+            }
+
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(55, container.clientWidth/container.clientHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+            
+            camera.position.z = 25;
+            scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+            const pl = new THREE.PointLight(0x8b5cf6, 25);
+            pl.position.set(15, 15, 15);
+            scene.add(pl);
+
+            coreGroup = new THREE.Group();
+            scene.add(coreGroup);
+
+            createBioSphere();
+            
+            container.addEventListener('mousedown', () => { if(labMode === 'worry') isDragging = true; });
+            container.addEventListener('mousemove', (e) => {
+                const rect = renderer.domElement.getBoundingClientRect();
+                mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                if(isDragging && coreGroup) {
+                    coreGroup.position.x = mouse.x * 12; 
+                    coreGroup.position.y = mouse.y * 8;
+                }
+            });
+            window.addEventListener('mouseup', () => { if(isDragging) { isDragging = false; discardStone(); } });
+
+            function animate() {
+                requestAnimationFrame(animate);
+                if (!renderer || !scene || !camera) return;
+                
+                if(coreGroup && !isDragging) {
+                    if (biosphereCore) biosphereCore.rotation.y += 0.005;
+                    if (auraShell) auraShell.rotation.y -= 0.002;
+                    
+                    if(labMode === 'breathing') {
+                        const targetPhaseScale = ph[bp].targetScale;
+                        currentScale += (targetPhaseScale - currentScale) * 0.02;
+                        coreGroup.scale.set(currentScale, currentScale, currentScale);
+                    } else {
+                        coreGroup.scale.set(1, 1, 1);
+                    }
+                }
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        function createBioSphere() {
+            if (!scene || !coreGroup) return;
+            coreGroup.clear();
+            biosphereCore = new THREE.Mesh(
+                new THREE.IcosahedronGeometry(7, 4),
+                new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x0ea5e9, emissiveIntensity: 3, wireframe: true, transparent: true, opacity: 0.9 })
+            );
+            coreGroup.add(biosphereCore);
+            auraShell = new THREE.Mesh(
+                new THREE.SphereGeometry(9, 32, 32),
+                new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x8b5cf6, emissiveIntensity: 1.5, wireframe: true, transparent: true, opacity: 0.2 })
+            );
+            coreGroup.add(auraShell);
+        }
+
+        function createStone() {
+            if (!scene || !coreGroup) return;
+            coreGroup.clear();
+            biosphereCore = new THREE.Mesh(
+                new THREE.DodecahedronGeometry(6, 1),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x8b5cf6, emissiveIntensity: 2, roughness: 0.1, metalness: 0.9 })
+            );
+            coreGroup.add(biosphereCore);
+        }
+
+        function switch3Mode(m) { 
+            labMode = m; 
+            if (!scene) init3D();
+            if(m === 'breathing') { createBioSphere(); document.getElementById('worry-hint')?.classList.add('hidden'); }
+            else { createStone(); document.getElementById('worry-hint')?.classList.remove('hidden'); }
+        }
+
+        function discardStone() { 
+            if (!coreGroup) return;
+            let v = 0; 
+            const drop = setInterval(() => { 
+                v += 0.8; coreGroup.position.y -= v; 
+                if(coreGroup.position.y < -60) { clearInterval(drop); coreGroup.position.set(0,0,0); notify('Worry neutralized.'); }
+            }, 30); 
+        }
+
+        function startProtocol(name) { notify(`${name} protocol initialized.`); scrollToId('home'); switch3Mode('breathing'); }
+
+        function logMood(v) {
+            state.mood.shift(); state.mood.push(v);
+            localStorage.setItem('mb_mood', JSON.stringify(state.mood));
+            updateStats(); updateChart(); notify('Mood baseline updated.');
+        }
+
+        function updateStats() {
+            const streakEl = document.getElementById('streak-counter');
+            if (streakEl) streakEl.innerText = `Streak: ${state.streak} Days`;
+        }
+
+        let moodChartInstance;
+        function updateChart() {
+            const ctx = document.getElementById('moodChart');
+            if(!ctx) return;
+            if(moodChartInstance) moodChartInstance.destroy();
+            moodChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: { labels: ['S','M','T','W','T','F','S'], datasets: [{ data: state.mood, borderColor: '#8b5cf6', borderWidth: 3, tension: 0.4, fill: true, backgroundColor: 'rgba(139, 92, 246, 0.05)', pointRadius: 4, pointBackgroundColor: '#fff' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false, min: 1, max: 5 } } }
+            });
+        }
+
+        function updateBreathing() {
+            const dt = document.getElementById('breath-timer');
+            const cc = document.getElementById('cycle-count'); 
+            if(!dt || !cc) return; 
+            
+            dt.innerText = ph[bp].t; 
+            dt.style.color = ph[bp].c; 
+            cc.innerText = `${btl}s`; 
+            
+            btl--; 
+            if(btl < 0) { 
+                bp = (bp + 1) % 4; 
+                btl = ph[bp].d; 
+            }
+        }
+
+        window.addEventListener('load', () => {
+            init3D();
+            renderSpecialists();
+            updateStats();
+            updateChart();
+            setInterval(updateBreathing, 1000);
+            if(state.userId) document.getElementById('nav-sync-text').innerText = state.userId;
+            
+            window.addEventListener('scroll', () => {
+                const scrollBar = document.getElementById('scrollBar');
+                if(scrollBar) {
+                    const totalHeight = document.documentElement.scrollHeight - window.innerHeight;
+                    if (totalHeight > 0) scrollBar.style.width = (window.scrollY / totalHeight) * 100 + '%';
+                }
+            });
+
+            document.getElementById('chat-input')?.addEventListener('keypress', (e) => { if(e.key === 'Enter') handleChat(); });
+        });
+    </script>
+</body>
+</html>
